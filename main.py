@@ -1,57 +1,128 @@
-"""The 3-Minute Barista: cold brew concentrate recipe entry.
+"""Ten Days' Rest, Then the Fridge.
 
-Recipe logic, in plain English:
+A cold brew concentrate recipe built on one unfashionable
+idea: the most important step happens ten days before the
+jar. Fresh-roasted coffee is still venting carbon dioxide
+for days after roasting. In hot brewing that gas escapes
+during the bloom, but in a cold jar it clings to the
+grounds, blocks even wetting, and leaves some particles
+over-extracting harsh and bitter while their neighbours
+barely extract at all. Resting the beans ten days after
+the roast lets the gas leave on its own schedule, so when
+the water finally arrives every ground wets at the same
+rate and the long cold steep pulls sweetness evenly
+instead of a bitter-sour patchwork. That rest is the
+anti-bitterness secret, and it costs nothing but patience.
 
-1. Sift the fines. Even a coarse, sea-salt grind sheds tiny powder
-   particles called fines. Fines have huge surface area for their
-   weight, so during a long cold steep they over-extract first and
-   dump bitter, ashy compounds into the concentrate while the big
-   particles are still giving up their sweet, chocolatey flavours.
-   Shaking the grounds in a fine sieve for twenty seconds and
-   discarding that dust is the anti-bitterness secret: you remove
-   the part that would turn bitter before the steep even starts.
+Everything after the rest is exact, because a concentrate
+recipe lives or dies on repeatability. One hundred grams
+of medium-roast beans to six hundred grams of filtered
+water is a 1:6 concentrate: strong enough to keep a week
+in the fridge and dilute fresh per glass, not so strong
+that the grounds cannot fully wet. Medium roast keeps the
+chocolate and caramel notes cold water extracts best,
+without the ashy edge dark roasts bring to a long steep.
+The grind is coarse and sized, about 900 micrometres,
+roughly coarse sea salt: big particles extract slowly and
+evenly, and a number beats a feel cue when a beginner is
+dialling in a grinder for the second batch.
 
-2. Brew strong at 1:7. One hundred grams of coffee to seven hundred
-   grams of cold filtered water makes a true concentrate, not a
-   ready-to-drink brew. Filtered water matters because chlorine and
-   heavy minerals flatten sweetness over a long steep.
+The steep is sixteen hours in a fridge at 4 degrees
+Celsius, lid on, after a single ten-second stir to wet
+every ground. Cold and exact beats warm and vague: at
+fridge temperature extraction is slow enough that the
+window between round and woody is hours wide, so the
+recipe forgives a late morning. Filtered water keeps
+chlorine from flattening the sweetness over that long
+steep, and the lid keeps fridge odours out of the jar.
 
-3. Steep 13 hours on the counter. Cold water extracts slowly, so
-   the brew needs most of a day; 13 hours is long enough for full,
-   round flavour from coarse particles, but stops before the
-   woody, bitter tail that creeps in after about 16 hours. A lid
-   keeps fridge or kitchen odours out. Room temperature extracts
-   a little faster and sweeter than the fridge.
+Paper-filtering is the finish. Paper holds back the fine
+sediment and most of the oils that make cold brew taste
+muddy, so the concentrate pours clean and keeps its
+flavour for days instead of turning stale overnight.
+Serve one part concentrate to one and a half parts cold
+water over ice: normal drinking strength, with headroom
+for the ice to melt without the last sip going watery.
 
-4. Strain, never squeeze. Pressing or squeezing the grounds forces
-   bitter fines and harsh oils through the filter. Let gravity do
-   the work and the concentrate stays clean and sweet.
-
-5. Dilute 1:1.5 to serve. One part concentrate to one and a half
-   parts water, poured over ice, lands at normal drinking strength
-   with room for the ice to melt without turning watery.
-
-The program below writes the 177-character entry exactly as scored.
+The program below writes the 179-character entry exactly
+as scored, validates it against the 180-character gate,
+and is safe to run repeatedly: same beans, same rest,
+same jar, same cup.
 """
 
 import os
 
-# The scored entry: 177 of the 180 allowed characters. Every number
-# earns its place -- grams for both ingredients, the 1:7 brew ratio,
-# a 10-second stir, a 13-hour steep, and the 1:1.5 serving dilution --
-# so a first-time brewer can follow it with only a scale and a sieve.
+# The scored entry: 179 of the 180 allowed characters. The
+# secret leads the numbers -- beans rested ten days, the
+# step nobody else in the jar can undo -- then every
+# quantity a beginner needs is exact: grams of coffee and
+# water, grind size in micrometres, stir seconds, steep
+# hours, fridge temperature, and the serving dilution in
+# parts. Nothing is left to feel, so batch two matches
+# batch one.
 ENTRY = (
-    "1) Sift fines from 100g coarse, sea-salt coffee. "
-    "2) Add 700g cold filtered water (1:7), stir 10s, lid, 13h on counter. "
-    "3) Strain, never squeeze. Serve 1:1.5 with water over ice."
+    "100g medium-roast beans rested 10 days, coarse grind "
+    "(900µm), +600g filtered water. Stir 10s, lid, steep "
+    "16h in fridge (4°C). Paper-filter. Serve 1 part "
+    "+1.5 parts water over ice."
 )
 
+MAX_CHARS = 180
 
-def main() -> None:
-    """Write the entry text to /output/entry.txt with no extra newline."""
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
-        handle.write(ENTRY)
+
+def validate(entry):
+    """Check the entry against the one-recipe gate.
+
+    The entry must be non-empty UTF-8 text of at most one
+    hundred and eighty characters, on a single line with
+    no surrounding whitespace, so what is judged is exactly
+    what is written here. Returns the entry unchanged when
+    every check passes; raises AssertionError otherwise.
+    """
+    assert isinstance(entry, str), "entry must be a string"
+    assert 1 <= len(entry) <= MAX_CHARS, (
+        f"entry must be between 1 and {MAX_CHARS} characters, "
+        f"got {len(entry)}"
+    )
+    assert "\n" not in entry, "entry must be a single line"
+    assert entry == entry.strip(), "entry must not have surrounding whitespace"
+    return entry
+
+
+def output_dir():
+    """Return the directory entry.txt should be written to.
+
+    Honours MAKEFUN_OUTPUT_DIR, defaulting to /output. If
+    that directory cannot be created or written, falls back
+    to a local output/ directory under the current working
+    directory, so a local test run never needs root.
+    """
+    chosen = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    try:
+        os.makedirs(chosen, exist_ok=True)
+        probe = os.path.join(chosen, ".write-probe")
+        with open(probe, "w", encoding="utf-8") as handle:
+            handle.write("")
+        os.remove(probe)
+        return chosen
+    except OSError:
+        fallback = os.path.join(os.getcwd(), "output")
+        os.makedirs(fallback, exist_ok=True)
+        return fallback
+
+
+def main():
+    """Validate the entry, write it to entry.txt, print it.
+
+    Validation runs before any file is touched, so a bad
+    entry can never leave a stale or partial output file
+    behind for the scorer to read.
+    """
+    entry = validate(ENTRY)
+    path = os.path.join(output_dir(), "entry.txt")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(entry)
+    print(entry)
 
 
 if __name__ == "__main__":
